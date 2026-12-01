@@ -29,11 +29,17 @@ public class IaConfig {
                             MeterRegistry registry,
                             @Value("${app.ia.url:http://localhost:8000}") String url,
                             @Value("${app.ia.timeout-conexao:300ms}") Duration timeoutConexao,
-                            @Value("${app.ia.timeout-leitura:2s}") Duration timeoutLeitura) {
+                            @Value("${app.ia.timeout-leitura:2s}") Duration timeoutLeitura,
+                            @Value("${app.ia.timeout-leitura-assistente:15s}") Duration timeoutLeituraAssistente) {
+        RestClient recomendacao = cliente(builder, url, timeoutConexao, timeoutLeitura);
+        RestClient assistente = cliente(builder, url, timeoutConexao, timeoutLeituraAssistente);
+        return new ServicoDeIaProtegido(new ClienteHttpIa(recomendacao, assistente), disjuntorDaIa, registry);
+    }
+
+    private static RestClient cliente(RestClient.Builder builder, String url, Duration conexao, Duration leitura) {
         SimpleClientHttpRequestFactory fabrica = new SimpleClientHttpRequestFactory();
-        fabrica.setConnectTimeout(timeoutConexao);
-        fabrica.setReadTimeout(timeoutLeitura);
-        RestClient restClient = builder.clone().baseUrl(url).requestFactory(fabrica).build();
-        return new ServicoDeIaProtegido(new ClienteHttpIa(restClient), disjuntorDaIa, registry);
+        fabrica.setConnectTimeout(conexao);
+        fabrica.setReadTimeout(leitura);
+        return builder.clone().baseUrl(url).requestFactory(fabrica).build();
     }
 }
