@@ -106,6 +106,27 @@ class ClienteHttpIaTest {
     }
 
     @Test
+    @DisplayName("assistente com timeout proprio: espera o LLM enquanto a recomendacao continua curta")
+    void timeoutProprioDoAssistente() {
+        int porta = servidor.getAddress().getPort();
+        SimpleClientHttpRequestFactory curta = new SimpleClientHttpRequestFactory();
+        curta.setReadTimeout(Duration.ofMillis(300));
+        SimpleClientHttpRequestFactory longa = new SimpleClientHttpRequestFactory();
+        longa.setReadTimeout(Duration.ofMillis(3000));
+        ClienteHttpIa clienteDuplo = new ClienteHttpIa(
+                RestClient.builder().baseUrl("http://127.0.0.1:" + porta).requestFactory(curta).build(),
+                RestClient.builder().baseUrl("http://127.0.0.1:" + porta).requestFactory(longa).build());
+        atrasoMs = 800;
+        corpo = """
+                {"resposta":"Gerado pelo LLM","fontes":[],"provedor":"ollama"}
+                """;
+
+        assertEquals("ollama", clienteDuplo.perguntar(new PerguntaAoAssistente(2L, "?", List.of())).provedor());
+        assertThrows(IaIndisponivelException.class,
+                () -> clienteDuplo.recomendar(new PedidoDeRecomendacao(1L, 2L, List.of(), 3)));
+    }
+
+    @Test
     @DisplayName("IA com erro 5xx vira IaIndisponivelException")
     void erro5xx() {
         status = 500;

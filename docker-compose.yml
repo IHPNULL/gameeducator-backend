@@ -67,6 +67,13 @@ services:
       context: ${IA_CONTEXT:-https://github.com/IHPNULL/gameeducator-ia.git#main}
       dockerfile: docker/ia.Dockerfile
       target: runtime
+    environment:
+      # Assistente RAG (RF04) gera com o mesmo LLM local dos agentes. Se o Ollama falhar ou passar de
+      # IA_OLLAMA_TIMEOUT_S, a IA responde com o extrativo; o Core espera ate IA_TIMEOUT_ASSISTENTE (15 s).
+      IA_LLM_PROVEDOR: ${IA_LLM_PROVEDOR:-ollama}
+      IA_OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      IA_OLLAMA_MODELO: ${OLLAMA_MODELO:-qwen2.5:3b}
+      IA_OLLAMA_TIMEOUT_S: ${IA_OLLAMA_TIMEOUT_S:-10}
 
   # LLM local dos agentes (RF04): sem chave de API e sem custo por chamada (RNF05).
   ollama:
